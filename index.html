@@ -124,7 +124,8 @@ td.res{text-align:right;white-space:nowrap}
 <div class="app">
   <header class="top">
     <div class="brand"><div class="logo" aria-hidden="true">ஜா</div><span class="t" id="brand-t"></span></div>
-    <div class="lang" role="group" aria-label="Language"><button type="button" id="l-ta" aria-pressed="true">தமிழ்</button><button type="button" id="l-en" aria-pressed="false">English</button></div>
+    <div style="display:flex;align-items:center;gap:8px"><a href="./shortlist.html" id="sl-link" style="font-weight:700;font-size:14px;color:var(--accent);text-decoration:none;padding:8px 10px;border-radius:10px">Shortlist</a>
+    <div class="lang" role="group" aria-label="Language"><button type="button" id="l-ta" aria-pressed="true">தமிழ்</button><button type="button" id="l-en" aria-pressed="false">English</button></div></div>
   </header>
   <nav class="side" id="side" aria-label="Main"></nav>
   <main id="main">
@@ -457,6 +458,11 @@ function compute(inp){
     if(pls){pls.Moon=ch.moon;pls.Rahu=ch.rahu;pls.Ketu=mod(ch.rahu+180,360);pls.Lagna=ch.asc;r.planets=pls;
       var lag=Math.floor(pls.Lagna/30),mr=Math.floor(pls.Mars/30);r.marsHouse=mod(mr-lag,12)+1;r.marsRasi=mr;
       r.marsD=[1,2,4,7,8,12].indexOf(r.marsHouse)>=0;r.marsEased=(mr===0||mr===7||mr===9)}
+  }else if(inp.mode==="printed"){
+    r.g={nak:inp.n,pada:inp.pa,rasi:inp.r};var rc=decC(inp.rc),nc=decC(inp.nc);
+    r.printed={rc:rc,nc:nc,pk:inp.pk,d:inp.d||"",t:inp.t||"",p:inp.p||""};
+    if(rc&&rc.Lagna!=null&&rc.Rahu!=null){var rh=mod(rc.Rahu-rc.Lagna,12)+1;r.rk={rahuHouse:rh,ketuHouse:mod(rh+5,12)+1,lagna:rc.Lagna};r.dosham=DOSHAM_AXES.indexOf(((rh-1)%6)+1)>=0?"yes":"no"}else r.dosham="unknown";
+    if(rc&&rc.Lagna!=null&&rc.Mars!=null){var mr2=rc.Mars;r.marsHouse=mod(mr2-rc.Lagna,12)+1;r.marsRasi=mr2;r.marsD=[1,2,4,7,8,12].indexOf(r.marsHouse)>=0;r.marsEased=(mr2===0||mr2===7||mr2===9)}
   }else{r.g=fromStar(inp.star,inp.pada);r.dosham=inp.dosham}
   r.p=porutham(r.g,BOY);r.x=extended(r.g,BOY);r.pc=percents(r.p,r.x);
   r.rv=r.p.items.filter(function(i){return i.key==="Rajju"||i.key==="Vedha"}).every(function(i){return i.score===1});
@@ -476,6 +482,7 @@ function prep(r){r.wTa=whyTa(r.g,BOY);return r}
 
 /* ---------- charts ---------- */
 function ab(k){return (L==="ta"?AB_TA:AB_EN)[k]}
+function decC(s){if(!s||!/^[0-9ab-]{10}$/.test(s))return null;var K=["Lagna","Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn","Rahu","Ketu"],o={},n=0;for(var i=0;i<10;i++){if(s[i]!=="-"){o[K[i]]=parseInt(s[i],12);n++}}return n?o:null}
 function fromIdx(m){var c={};for(var i=0;i<12;i++)c[i]=[];Object.keys(m).forEach(function(k){c[m[k]].push(k)});return c}
 function placeMap(longs,nav){var c={};for(var i=0;i<12;i++)c[i]=[];Object.keys(longs).forEach(function(k){var l=longs[k];c[nav?Math.floor(l/(360/108))%12:Math.floor(l/30)].push(k)});return c}
 function svg(c,title){
@@ -507,7 +514,7 @@ function report(r){
   var dosChip=dos.level==="ok"?'<span class="chip ok">'+T("பொருந்துகிறது","Matches")+'</span>':dos.level==="bad"?'<span class="chip bad">'+T("பொருந்தவில்லை","Mismatch")+'</span>':'<span class="chip warn">'+T("உறுதியாகவில்லை","Not confirmed")+'</span>';
   var rasiTxt=g.rasi===BOY.rasi?T("இருவருக்கும் ","Both ")+rs(g.rasi):esc(B.name)+" "+rs(BOY.rasi)+", "+r.name+" "+rs(g.rasi);
   var marsBox="",marsPt="";
-  if(pl){
+  if(r.marsHouse){
     var mh=r.marsHouse,mr=r.marsRasi,txt;
     if(L==="ta"){
       txt="செவ்வாய் "+mh+"-ம் வீட்டில் உள்ளது. ";
@@ -524,15 +531,17 @@ function report(r){
     marsPt='<div class="pt"><span>'+T("செவ்வாய் தோஷம்","Sevvai dosham")+'</span><b><span class="chip '+(r.marsD?'warn':'ok')+'">'+(r.marsD?(r.marsEased?T("உள்ளது, குறையும்","Present, eased"):T("உள்ளது","Present")):T("இல்லை","None"))+'</span></b></div>';
   }
   var rk="";
-  if(ch)rk=L==="ta"?" இவருக்கு ராகு "+hs(ch.rahuHouse)+", கேது "+hs(ch.ketuHouse)+" உள்ளது. மணமகனுக்கு ராகு "+hs(B.rahuHouse)+", கேது "+hs(B.ketuHouse)+" உள்ளது.":" Her Rahu is "+hs(ch.rahuHouse)+" and Ketu "+hs(ch.ketuHouse)+". The groom has Rahu "+hs(B.rahuHouse)+" and Ketu "+hs(B.ketuHouse)+".";
+  var rks=ch||r.rk;
+  if(rks)rk=L==="ta"?" இவருக்கு ராகு "+hs(rks.rahuHouse)+", கேது "+hs(rks.ketuHouse)+" உள்ளது. மணமகனுக்கு ராகு "+hs(B.rahuHouse)+", கேது "+hs(B.ketuHouse)+" உள்ளது.":" Her Rahu is "+hs(rks.rahuHouse)+" and Ketu "+hs(rks.ketuHouse)+". The groom has Rahu "+hs(B.rahuHouse)+" and Ketu "+hs(B.ketuHouse)+".";
   var rkBox='<div class="box '+(dos.level==="ok"?"ok":dos.level==="bad"?"bad":"warn")+'"><b>'+T("ராகு கேது தோஷம்","Rahu Ketu dosham")+'</b>'+esc(dos.text+rk)+'</div>';
   var hisCh=B.rC?'<div class="charts">'+svg(B.rC,T("ராசி","Rasi"))+svg(B.nC,T("நவாம்சம்","Navamsa"))+'</div><p class="cap">'+(B.printed?T("பிறப்பு ஜாதகத்தில் அச்சிடப்பட்டபடி","As printed on his bio-data"):T("கணிக்கப்பட்டது","Calculated"))+'</p>':'<p class="note">'+T("ஜாதகக் கட்டம் இப்போது கிடைக்கவில்லை.","The chart is not available right now.")+'</p>';
   var plc=r.inp.mode==="birth"?placeName(r.inp.place):"";
-  var herCh=pl?'<div class="charts">'+svg(placeMap(pl,false),T("ராசி","Rasi"))+svg(placeMap(pl,true),T("நவாம்சம்","Navamsa"))+'</div><p class="cap">'+T("கணிக்கப்பட்டது (","Calculated (")+esc(plc)+T(" எனக் கொண்டு)",")")+'</p>':'<p class="note">'+T("ஜாதகக் கட்டம் பிறந்த விவரம் கொடுத்தால் மட்டுமே கிடைக்கும்.","Charts are available only when birth details are given.")+'</p>';
+  var herCh=(r.printed&&r.printed.rc)?'<div class="charts">'+svg(fromIdx(r.printed.rc),T("ராசி","Rasi"))+(r.printed.nc?svg(fromIdx(r.printed.nc),T("நவாம்சம்","Navamsa")):"")+'</div><p class="cap">'+T("தில்லை சுயவிவரத்தில் அச்சிடப்பட்டபடி","As printed on her Thillai profile")+'</p>':pl?'<div class="charts">'+svg(placeMap(pl,false),T("ராசி","Rasi"))+svg(placeMap(pl,true),T("நவாம்சம்","Navamsa"))+'</div><p class="cap">'+T("கணிக்கப்பட்டது (","Calculated (")+esc(plc)+T(" எனக் கொண்டு)",")")+'</p>':'<p class="note">'+T("ஜாதகக் கட்டம் பிறந்த விவரம் கொடுத்தால் மட்டுமே கிடைக்கும்.","Charts are available only when birth details are given.")+'</p>';
   var bl=r.inp.mode==="birth"?fmtDate(r.inp.date)+", "+fmtTime(r.inp.time):"";
-  var herDl=ch?'<dl><dt>'+T("பிறந்த நாள்","Born")+'</dt><dd>'+esc(bl)+'</dd><dt>'+T("ஊர்","Place")+'</dt><dd>'+esc(plc)+'</dd><dt>'+T("நட்சத்திரம்","Star")+'</dt><dd>'+nk(g.nak)+', '+pad(g.pada)+'</dd><dt>'+T("ராசி","Rasi")+'</dt><dd>'+rs(g.rasi)+'</dd><dt>'+T("லக்னம்","Lagna")+'</dt><dd>'+rs(ch.lagna)+'</dd></dl>':'<dl><dt>'+T("நட்சத்திரம்","Star")+'</dt><dd>'+nk(g.nak)+', '+pad(g.pada)+'</dd><dt>'+T("ராசி","Rasi")+'</dt><dd>'+rs(g.rasi)+'</dd></dl>';
+  var herDl=r.printed?'<dl>'+(r.printed.d?'<dt>'+T("பிறந்த நாள்","Born")+'</dt><dd>'+esc(r.printed.d+(r.printed.t?", "+r.printed.t.replace(":AM"," am").replace(":PM"," pm"):""))+'</dd>':"")+(r.printed.p?'<dt>'+T("ஊர்","Place")+'</dt><dd>'+esc(r.printed.p)+'</dd>':"")+'<dt>'+T("நட்சத்திரம்","Star")+'</dt><dd>'+nk(g.nak)+(r.printed.pk?", "+pad(g.pada):"")+'</dd><dt>'+T("ராசி","Rasi")+'</dt><dd>'+rs(g.rasi)+'</dd>'+(r.rk?'<dt>'+T("லக்னம்","Lagna")+'</dt><dd>'+rs(r.rk.lagna)+'</dd>':"")+'</dl>':ch?'<dl><dt>'+T("பிறந்த நாள்","Born")+'</dt><dd>'+esc(bl)+'</dd><dt>'+T("ஊர்","Place")+'</dt><dd>'+esc(plc)+'</dd><dt>'+T("நட்சத்திரம்","Star")+'</dt><dd>'+nk(g.nak)+', '+pad(g.pada)+'</dd><dt>'+T("ராசி","Rasi")+'</dt><dd>'+rs(g.rasi)+'</dd><dt>'+T("லக்னம்","Lagna")+'</dt><dd>'+rs(ch.lagna)+'</dd></dl>':'<dl><dt>'+T("நட்சத்திரம்","Star")+'</dt><dd>'+nk(g.nak)+', '+pad(g.pada)+'</dd><dt>'+T("ராசி","Rasi")+'</dt><dd>'+rs(g.rasi)+'</dd></dl>';
   var note;
-  if(ch){
+  if(r.printed){note=T("நட்சத்திரம், ராசி"+(r.printed.rc?" மற்றும் ஜாதகக் கட்டங்கள்":"")+" "+r.name+" அவர்களின் தில்லை மேட்ரிமோனி சுயவிவரத்திலிருந்து எடுக்கப்பட்டன. ","Star, rasi"+(r.printed.rc?" and charts":"")+" are taken from "+r.name+"'s Thillai Matrimony profile. ")+(r.rk?"":r.printed.rc?T("அவரது ஜாதகக் கட்டத்தில் லக்னம் அல்லது ராகு குறிக்கப்படவில்லை, எனவே தோஷம் சரிபார்க்க முடியவில்லை. ","Her chart does not mark the lagna or Rahu, so dosham could not be checked. "):T("அவரது சுயவிவரத்தில் ஜாதகக் கட்டம் இல்லை, எனவே தோஷம் சரிபார்க்க முடியவில்லை. ","Her profile has no horoscope chart, so dosham could not be checked. "))}
+  else if(ch){
     note=L==="ta"?esc(r.name)+" ஜாதகம் "+esc(bl)+", "+esc(plc)+" என எடுத்துக் கணிக்கப்பட்டது. "+(ch.edge?"பிறந்த நேரம் நட்சத்திர அல்லது ராசி எல்லைக்கு மிக அருகில் உள்ளது, எனவே அச்சிட்ட ஜாதகத்துடன் கட்டாயம் சரிபார்க்கவும். ":"அச்சிட்ட ஜாதகத்துடன் சரிபார்த்துக் கொள்ளவும். "):esc(r.name)+"'s chart is calculated from "+esc(bl)+" in "+esc(plc)+". "+(ch.edge?"The birth time is very close to a star or rasi boundary, so check it against the printed horoscope. ":"Please check it against the printed horoscope. ");
   }else note=T("நட்சத்திரம் மற்றும் தோஷ நிலை நீங்கள் கொடுத்தபடி எடுக்கப்பட்டது. ","The star and dosham status are taken as you entered them. ");
   note+=T("பஞ்சாங்கத்துக்கு ஏற்ப விதிகள் சற்று மாறும். இறுதி முடிவை ஜோதிடரிடம் உறுதிப்படுத்தவும்.","Rules vary a little between panchangams. Please confirm the final decision with an astrologer.");
@@ -570,11 +579,12 @@ var NAV=[["new",function(){return T("புதிய பொருத்தம்
  ["profile",function(){return T("என் சுயவிவரம்","My profile")},'<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>']];
 var route="new";
 function renderNav(){
-  var cur=route==="report"?"people":route;
+  var cur=route==="report"?(temp?"new":"people"):route;
   var h=NAV.map(function(n){return '<a href="#'+n[0]+'"'+(cur===n[0]?' aria-current="page"':'')+'>'+n[2]+'<span>'+esc(n[1]())+'</span></a>'}).join("");
   var h2=NAV.map(function(n){var lb=n[1]();if(n[0]==="new"&&L==="ta")lb="புதிய";return '<a href="#'+n[0]+'"'+(cur===n[0]?' aria-current="page"':'')+'>'+n[2]+'<span>'+esc(lb)+'</span></a>'}).join("");
   $("side").innerHTML=h;$("tabs").innerHTML=h2;
   $("brand-t").textContent=T("ஜாதகப் பொருத்தம்","Porutham");
+  $("sl-link").textContent=T("பட்டியல்","Shortlist");
   document.title=T("ஜாதகப் பொருத்தம்","Porutham Dashboard");
 }
 function candChips(r){
@@ -600,6 +610,13 @@ function renderHome(){
   '<div class="card"><h2>'+esc(B.name)+'</h2><div class="chips"><span class="chip">'+T("நட்சத்திரம்: ","Star: ")+nk(BOY.nak)+', '+pad(BOY.pada)+'</span><span class="chip">'+T("ராசி: ","Rasi: ")+rs(BOY.rasi)+'</span><span class="chip">'+T("லக்னம்: ","Lagna: ")+rs(B.lagna)+'</span><span class="chip '+(B.dosham?'warn':'ok')+'">'+(B.dosham?T("ராகு கேது தோஷம் உள்ளது","Has Rahu Ketu dosham"):T("ராகு கேது தோஷம் இல்லை","No Rahu Ketu dosham"))+'</span></div><div class="row"><button class="btn ghost small" data-go="profile">'+T("சுயவிவரத்தைத் திருத்து","Edit profile")+'</button></div></div>';
 }
 var fs={name:"",mode:"birth",date:"",time:"",place:0,tz:"5.5",lat:"11.00",lon:"77.00",star:"3",pada:"1",dosham:"unknown",msg:""};
+var QS=new URLSearchParams(location.search),FROM_SL=QS.get("from")==="shortlist",SL_ID=(QS.get("id")||"").replace(/[^A-Za-z0-9]/g,""),temp=null;
+if(FROM_SL){fs.name=(QS.get("name")||"").slice(0,80);
+  var qn=parseInt(QS.get("n"),10),qr=parseInt(QS.get("r"),10),qpa=parseInt(QS.get("pa"),10);
+  if(qn>=0&&qn<27&&qr>=0&&qr<12&&qpa>=1&&qpa<=4){temp={name:fs.name||"Bride",mode:"printed",n:qn,pa:qpa,pk:QS.get("pk")==="1"?1:0,r:qr,rc:QS.get("rc")||"",nc:QS.get("nc")||"",d:(QS.get("d")||"").slice(0,20),t:(QS.get("t")||"").slice(0,12),p:(QS.get("p")||"").slice(0,80)};history.replaceState(null,"",location.pathname+location.search+"#report")}
+  else if(!location.hash)history.replaceState(null,"",location.pathname+location.search+"#new")}
+function curRec(){if(temp)return temp;return curName&&list.filter(function(x){return x.name===curName})[0]}
+function slBanner(){if(!FROM_SL)return "";return '<div class="card" style="flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;background:var(--accent-soft);border-color:transparent"><div style="min-width:0"><b>'+esc(T("பட்டியலிலிருந்து சரிபார்ப்பு","Quick check from shortlist"))+(SL_ID?' · '+esc(SL_ID):"")+'</b><div class="hint">'+T("இந்தச் சரிபார்ப்பு சேமிக்கப்படாது.","This check is not saved anywhere.")+'</div></div><a class="btn ghost small" style="display:inline-flex;align-items:center;text-decoration:none" href="./shortlist.html">'+T("← பட்டியலுக்குத் திரும்பு","← Back to shortlist")+'</a></div>'}
 function readFs(){
   var g=function(id){var e=$(id);return e?e.value:null};
   if(!$("f-name"))return;
@@ -610,7 +627,7 @@ function renderNew(){
   var so=NAK.map(function(n,i){return '<option value="'+i+'"'+(+fs.star===i?' selected':'')+'>'+esc(nk(i))+'</option>'}).join("");
   var custom=PLACES[+fs.place][2]===0,b=fs.mode==="birth";
   var dosOpts=[["yes",T("உள்ளது","Present")],["no",T("இல்லை","Absent")],["unknown",T("தெரியாது","Not known")]].map(function(o){return '<option value="'+o[0]+'"'+(fs.dosham===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join("");
-  $("v-new").innerHTML=
+  $("v-new").innerHTML=slBanner()+
   '<div><h1>'+T("புதிய பொருத்தம்","New match")+'</h1><p class="sub">'+T("மணமகளின் விவரங்களைக் கொடுங்கள். மணமகனுடன் ஒப்பிட்டு முழு அறிக்கை கிடைக்கும்.","Enter the bride's details to compare with the groom and get the full report.")+'</p></div>'+
   '<form class="card" id="form" novalidate><label for="f-name">'+T("பெயர்","Name")+'<input id="f-name" type="text" autocomplete="off" value="'+esc(fs.name)+'" placeholder="'+T("எ.கா. Shruti H","e.g. Shruti H")+'"></label>'+
   '<div class="seg" role="group" aria-label="'+T("உள்ளிடும் முறை","Input method")+'"><button type="button" id="m-birth" aria-pressed="'+b+'">'+T("பிறந்த விவரம்","Birth details")+'</button><button type="button" id="m-star" aria-pressed="'+!b+'">'+T("நட்சத்திரம் மட்டும்","Star only")+'</button></div>'+
@@ -633,7 +650,8 @@ function wireForm(){
       inp={name:fs.name.trim(),mode:"birth",date:fs.date,time:fs.time,place:+fs.place,lat:cu?la:null,lon:cu?lo:null,tz:tz};
     }else inp={name:fs.name.trim(),mode:"star",star:+fs.star,pada:+fs.pada,dosham:fs.dosham};
     if(!inp.name)inp.name=T("மணமகள் ","Bride ")+(list.length+1);
-    list=list.filter(function(x){return x.name!==inp.name});list.unshift(inp);persist();curName=inp.name;
+    if(FROM_SL){temp=inp;fs.msg="";location.hash="#report";if(route==="report")show();return}
+    temp=null;list=list.filter(function(x){return x.name!==inp.name});list.unshift(inp);persist();curName=inp.name;
     fs.msg="";fs.name="";fs.date="";fs.time="";
     toast(T("பட்டியலில் சேர்க்கப்பட்டது","Added to candidates"));
     location.hash="#report";
@@ -648,10 +666,10 @@ function renderPeople(){
   '<div class="card">'+(rk.length?'<table class="tb"><thead><tr><th>'+T("பெயர்","Name")+'</th><th>'+T("நட்சத்திரம்","Star")+'</th><th>'+T("ராசி","Rasi")+'</th><th>10</th><th>12</th><th>'+T("தோஷம்","Dosham")+'</th><th>'+T("முடிவு","Verdict")+'</th><th></th></tr></thead><tbody>'+rows+'</tbody></table><div class="cards-m">'+cards+'</div>':'<p class="empty">'+T("இன்னும் யாரும் இல்லை.","Nobody here yet.")+'</p>')+'<div class="row"><button class="btn" data-go="new">'+T("புதிய பொருத்தம்","New match")+'</button></div></div>';
 }
 function renderReport(){
-  var r=curName&&list.filter(function(x){return x.name===curName})[0];
-  if(!r){location.hash="#people";return}
+  var r=curRec();
+  if(!r){location.hash=FROM_SL?"#new":"#people";return}
   r=res(r);
-  $("v-report").innerHTML='<div class="row" style="justify-content:space-between;align-items:center"><button class="btn ghost small" data-go="people">'+T("← மணமகள்கள்","← Candidates")+'</button><div class="row"><button class="btn small" id="b-pdf" hidden>'+T("PDF பதிவிறக்கம்","Download PDF")+'</button><button class="btn ghost small" data-go="new">'+T("புதிய பொருத்தம்","New match")+'</button></div></div><p class="hint" id="pdf-msg"></p><div class="report" id="report">'+report(r)+'</div>';
+  $("v-report").innerHTML=(temp?slBanner():"")+'<div class="row" style="justify-content:space-between;align-items:center">'+(temp?'<button class="btn ghost small" data-go="new">'+(temp.mode==="printed"?T("கைமுறையாக உள்ளிடு","Enter details manually"):T("← விவரங்களை மாற்று","← Edit details"))+'</button>':'<button class="btn ghost small" data-go="people">'+T("← மணமகள்கள்","← Candidates")+'</button>')+'<div class="row"><button class="btn small" id="b-pdf" hidden>'+T("PDF பதிவிறக்கம்","Download PDF")+'</button><button class="btn ghost small" data-go="new">'+T("புதிய பொருத்தம்","New match")+'</button></div></div><p class="hint" id="pdf-msg"></p><div class="report" id="report">'+report(r)+'</div>';
   setPdf();
 }
 
@@ -695,7 +713,7 @@ var BROWSER_DL={save:function(o){var u=URL.createObjectURL(o.data),a=document.cr
 (function(){try{if(window.claude&&claude.use){claude.use("downloads").then(function(d){downloads=d;setPdf()},function(){downloads=BROWSER_DL;setPdf()})}else{downloads=BROWSER_DL}}catch(e){downloads=BROWSER_DL}})();
 function setPdf(){var b=$("b-pdf");if(b){b.hidden=!(downloads&&typeof html2canvas!=="undefined"&&window.jspdf);b.onclick=makePdf}}
 async function makePdf(){
-  var r=curName&&list.filter(function(x){return x.name===curName})[0];if(!r||!downloads)return;r=res(r);
+  var r=curRec();if(!r||!downloads)return;r=res(r);
   var btn=$("b-pdf"),ex=$("exp"),msg=$("pdf-msg");btn.disabled=true;msg.textContent=T("PDF தயாராகிறது...","Preparing the PDF...");
   try{
     if(document.fonts&&document.fonts.ready)await document.fonts.ready;
@@ -733,7 +751,7 @@ function setLang(l){
 document.addEventListener("click",function(e){
   var t=e.target.closest&&e.target.closest("[data-go],[data-open],[data-del]");if(!t)return;
   if(t.hasAttribute("data-go")){location.hash="#"+t.getAttribute("data-go")}
-  else if(t.hasAttribute("data-open")){curName=t.getAttribute("data-open");location.hash="#report";if(route==="report")show()}
+  else if(t.hasAttribute("data-open")){temp=null;curName=t.getAttribute("data-open");location.hash="#report";if(route==="report")show()}
   else if(t.hasAttribute("data-del")){var n=t.getAttribute("data-del");list=list.filter(function(x){return x.name!==n});persist();renderPeople();toast(T("நீக்கப்பட்டது","Removed"))}
 });
 $("l-ta").onclick=function(){setLang("ta")};$("l-en").onclick=function(){setLang("en")};
